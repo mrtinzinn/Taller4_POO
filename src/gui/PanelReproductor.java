@@ -34,7 +34,12 @@ public class PanelReproductor extends JPanel {
 
     private PanelPortada portada;
 
+    private PanelVisualizador visualizador;
+
     private Audio ultimoAudio;
+
+    private long ultimaVersionAudio;
+    private long ultimaPosicion;
 
     private Timer timer;
 
@@ -52,13 +57,16 @@ public class PanelReproductor extends JPanel {
 
         lblTitulo = new JLabel("Sin audio seleccionado");
 
-        lblTitulo.setHorizontalAlignment(SwingConstants.CENTER);
+        lblTitulo.setHorizontalAlignment(
+                SwingConstants.CENTER);
 
-        lblTitulo.setFont(new Font("Arial", Font.BOLD, 18));
+        lblTitulo.setFont(
+                new Font("Arial", Font.BOLD, 18));
 
         lblInformacion = new JLabel("");
 
-        lblInformacion.setHorizontalAlignment(SwingConstants.CENTER);
+        lblInformacion.setHorizontalAlignment(
+                SwingConstants.CENTER);
 
         lblTiempo = new JLabel("00:00 / 00:00");
 
@@ -68,16 +76,28 @@ public class PanelReproductor extends JPanel {
 
         ultimoAudio = null;
 
+        // Visualizador
+
+        visualizador = new PanelVisualizador();
+
+        ultimaVersionAudio = -1;
+
+        ultimaPosicion = -1;
+
         // Botones
 
         btnAnterior = new JButton("Anterior");
+
         btnPausar = new JButton("Reproducir");
+
         btnSiguiente = new JButton("Siguiente");
+
         btnDetener = new JButton("Detener");
 
         // Selector de modos
 
         String[] modos = {
+
                 "Normal",
                 "Aleatorio",
                 "Duracion ascendente"
@@ -91,9 +111,11 @@ public class PanelReproductor extends JPanel {
 
         // Panel de informacion
 
-        JPanel panelInformacion = new JPanel(new GridLayout(2, 1));
+        JPanel panelInformacion = new JPanel(
+                new GridLayout(2, 1));
 
         panelInformacion.add(lblTitulo);
+
         panelInformacion.add(lblInformacion);
 
         // Panel de botones
@@ -106,27 +128,39 @@ public class PanelReproductor extends JPanel {
         panelBotones.add(btnSiguiente);
 
         panelBotones.add(new JLabel("Modo:"));
+
         panelBotones.add(selectorModo);
 
         // Panel de progreso
 
-        JPanel panelProgreso = new JPanel(new BorderLayout(10, 10));
+        JPanel panelProgreso = new JPanel(
+                new BorderLayout(10, 10));
 
         panelProgreso.add(barraProgreso, BorderLayout.CENTER);
+
         panelProgreso.add(lblTiempo, BorderLayout.EAST);
 
         // Panel central
 
-        JPanel panelCentral = new JPanel(new BorderLayout(5, 5));
+        JPanel panelCentral = new JPanel(
+                new BorderLayout(5, 5));
 
-        panelCentral.add(panelInformacion, BorderLayout.NORTH);
-        panelCentral.add(panelBotones, BorderLayout.CENTER);
-        panelCentral.add(panelProgreso, BorderLayout.SOUTH);
+        panelCentral.add(
+                panelInformacion, BorderLayout.NORTH);
 
-        // Distribucion del reproductor
+        panelCentral.add(
+                panelBotones, BorderLayout.CENTER);
+
+        panelCentral.add(
+                panelProgreso, BorderLayout.SOUTH);
+
+        // Distribucion general
 
         add(portada, BorderLayout.WEST);
+
         add(panelCentral, BorderLayout.CENTER);
+
+        add(visualizador, BorderLayout.SOUTH);
 
         // Evento pausar y reanudar
 
@@ -163,7 +197,7 @@ public class PanelReproductor extends JPanel {
             reproductor.siguiente();
         });
 
-        // Evento cambiar modo de reproduccion
+        // Evento cambiar modo
 
         selectorModo.addActionListener(e -> {
 
@@ -192,14 +226,14 @@ public class PanelReproductor extends JPanel {
             }
         });
 
-        // Estado inicial de los botones
+        // Estado inicial
 
         btnAnterior.setEnabled(false);
         btnSiguiente.setEnabled(false);
         btnPausar.setEnabled(false);
         btnDetener.setEnabled(false);
 
-        // Temporizador
+        // Temporizador de actualizacion
 
         timer = new Timer(100, e -> actualizarProgreso());
 
@@ -246,7 +280,8 @@ public class PanelReproductor extends JPanel {
 
             EpisodioPodcast episodio = (EpisodioPodcast) actual;
 
-            lblInformacion.setText(episodio.getNombrePodcast());
+            lblInformacion.setText(
+                    episodio.getNombrePodcast());
         }
     }
 
@@ -257,11 +292,13 @@ public class PanelReproductor extends JPanel {
         actualizarAudio();
 
         long duracion = reproductor.getDuracion();
+
         long posicion = reproductor.getPosicion();
 
         if (duracion > 0) {
 
-            int progreso = (int) (posicion * 1000 / duracion);
+            int progreso = (int) (
+                    posicion * 1000 / duracion);
 
             barraProgreso.setValue(progreso);
 
@@ -289,6 +326,63 @@ public class PanelReproductor extends JPanel {
         btnAnterior.setEnabled(reproductor.hayAnterior());
 
         btnSiguiente.setEnabled(reproductor.haySiguiente());
+
+        // Actualizar visualizador
+
+        actualizarVisualizador();
+    }
+
+    // NUEVO: Actualizar grafico de decibeles
+
+    private void actualizarVisualizador() {
+
+        long version = reproductor.getVersionAudio();
+
+        long posicion = reproductor.getPosicion();
+
+        // Reiniciar al cambiar de audio o detener
+
+        if (version != ultimaVersionAudio) {
+
+            visualizador.reiniciar();
+
+            ultimaVersionAudio = version;
+
+            ultimaPosicion = -1;
+        }
+
+        // Comprobar si existe audio
+
+        if (reproductor.getAudioActual() == null) {
+
+            visualizador.setEstado("Sin audio");
+
+            return;
+        }
+
+        double db = reproductor.getNivelDb();
+
+        // Comprobar formato compatible
+
+        if (Double.isNaN(db)) {
+
+            visualizador.setEstado(
+                    "Visualizador no disponible para este formato");
+
+            return;
+        }
+
+        visualizador.setEstado("");
+
+        // Agregar valores solamente durante la reproduccion
+
+        if (reproductor.estaReproduciendo()
+                && posicion != ultimaPosicion) {
+
+            visualizador.agregarNivel(db);
+
+            ultimaPosicion = posicion;
+        }
     }
 
     // Convertir microsegundos a minutos y segundos
@@ -301,7 +395,8 @@ public class PanelReproductor extends JPanel {
 
         segundos = segundos % 60;
 
-        return String.format("%02d:%02d", minutos, segundos);
+        return String.format(
+                "%02d:%02d", minutos, segundos);
     }
 
     public void setTitulo(String titulo) {

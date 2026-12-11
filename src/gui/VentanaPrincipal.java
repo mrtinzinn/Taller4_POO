@@ -15,8 +15,11 @@ public class VentanaPrincipal extends JFrame {
         this.sistema = sistema;
 
         setTitle("SPOOtify");
+
         setSize(1000, 650);
+
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
         setLocationRelativeTo(null);
 
         JPanel principal = new JPanel(new BorderLayout());
@@ -24,9 +27,12 @@ public class VentanaPrincipal extends JFrame {
         JLabel titulo = new JLabel("SPOOtify");
 
         titulo.setFont(new Font("Arial", Font.BOLD, 26));
+
         titulo.setHorizontalAlignment(SwingConstants.CENTER);
 
         pestanas = new JTabbedPane();
+
+        // Crear paneles
 
         PanelBiblioteca panelBiblioteca =
                 new PanelBiblioteca(sistema);
@@ -37,19 +43,33 @@ public class VentanaPrincipal extends JFrame {
         PanelReproductor panelReproductor =
                 new PanelReproductor(sistema);
 
+        PanelEcualizador panelEcualizador =
+                new PanelEcualizador(
+                        sistema.getReproductor());
+
+        // Agregar pestanas
+
         pestanas.addTab("Biblioteca", panelBiblioteca);
+
         pestanas.addTab("Playlists", panelPlaylists);
-        pestanas.addTab("Ecualizador", new JPanel());
+
+        pestanas.addTab("Ecualizador", panelEcualizador);
+
         pestanas.addTab("Wrapped", new JPanel());
+
+        // Actualizar playlists
 
         pestanas.addChangeListener(e -> {
 
             panelPlaylists.cargarPlaylists();
-
         });
 
+        // Distribucion principal
+
         principal.add(titulo, BorderLayout.NORTH);
+
         principal.add(pestanas, BorderLayout.CENTER);
+
         principal.add(panelReproductor, BorderLayout.SOUTH);
 
         add(principal);

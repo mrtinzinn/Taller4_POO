@@ -3,18 +3,23 @@ package logica;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineEvent;
+
 import javax.swing.SwingUtilities;
 
 import dominio.Audio;
 import dominio.Cancion;
+import dominio.EpisodioPodcast;
 
 import patrones.ModoReproduccion;
 import patrones.ModoNormal;
+import patrones.PresetEcualizador;
 
 public class Reproductor {
 
@@ -29,8 +34,20 @@ public class Reproductor {
 
     private boolean avanceAutomatico;
     private boolean reproduciendoPlaylist;
+    private boolean reproduciendoPodcast;
 
     private ModoReproduccion modo;
+
+    private Ecualizador ecualizador;
+
+    private AudioFormat formatoAudio;
+
+    private byte[] datosOriginales;
+    private byte[] datosProcesados;
+
+    // Identificador para reiniciar el visualizador
+
+    private long versionAudio;
 
     public Reproductor() {
 
@@ -42,15 +59,22 @@ public class Reproductor {
 
         avanceAutomatico = false;
         reproduciendoPlaylist = false;
+        reproduciendoPodcast = false;
 
         modo = new ModoNormal();
+
+        ecualizador = new Ecualizador();
+
+        versionAudio = 0;
     }
 
-    // Reproducir un audio individual
+    // Reproducir audio individual
 
     public void reproducir(Audio audio) {
 
         reproduciendoPlaylist = false;
+        reproduciendoPodcast = false;
+
         ultimoIndiceVisitado = -1;
 
         colaOriginal.clear();
@@ -63,18 +87,29 @@ public class Reproductor {
         reproducirActual();
     }
 
-    // Reproducir desde la biblioteca
+    // Reproducir desde biblioteca
 
     public void reproducirDesdeBiblioteca(Audio seleccionado,
             List<Audio> biblioteca) {
 
+        if (seleccionado instanceof EpisodioPodcast) {
+
+            reproducirPodcast(
+                    (EpisodioPodcast) seleccionado, biblioteca);
+
+            return;
+        }
+
         if (!(seleccionado instanceof Cancion)) {
 
             reproducir(seleccionado);
+
             return;
         }
 
         reproduciendoPlaylist = false;
+        reproduciendoPodcast = false;
+
         ultimoIndiceVisitado = -1;
 
         colaOriginal.clear();
@@ -93,11 +128,49 @@ public class Reproductor {
         reproducirActual();
     }
 
-    // Reproducir una playlist completa
+    // Reproducir podcast
+
+    public void reproducirPodcast(EpisodioPodcast seleccionado,
+            List<Audio> biblioteca) {
+
+        reproduciendoPlaylist = false;
+        reproduciendoPodcast = true;
+
+        ultimoIndiceVisitado = -1;
+
+        cola.clear();
+        colaOriginal.clear();
+
+        for (Audio audio : biblioteca) {
+
+            if (audio instanceof EpisodioPodcast) {
+
+                EpisodioPodcast episodio =
+                        (EpisodioPodcast) audio;
+
+                if (episodio.getNombrePodcast().equalsIgnoreCase(
+                        seleccionado.getNombrePodcast())) {
+
+                    cola.add(episodio);
+                }
+            }
+        }
+
+        cola.sort(Comparator.comparingInt(
+                audio -> ((EpisodioPodcast) audio)
+                        .getNumeroEpisodio()));
+
+        indiceActual = cola.indexOf(seleccionado);
+
+        reproducirActual();
+    }
+
+    // Reproducir playlist
 
     public void reproducirPlaylist(List<? extends Audio> audios) {
 
         if (audios.isEmpty()) {
+
             return;
         }
 
@@ -105,6 +178,7 @@ public class Reproductor {
         colaOriginal = new ArrayList<Audio>(audios);
 
         reproduciendoPlaylist = true;
+        reproduciendoPodcast = false;
 
         indiceActual = 0;
         ultimoIndiceVisitado = -1;
@@ -126,7 +200,7 @@ public class Reproductor {
         }
     }
 
-    // Ordenar solamente las canciones pendientes
+    // Ordenar canciones pendientes
 
     private void ordenarPendientes() {
 
@@ -147,8 +221,6 @@ public class Reproductor {
 
         ArrayList<Audio> ordenados = new ArrayList<Audio>();
 
-        // Recuperar el orden original de las canciones pendientes
-
         for (Audio audio : colaOriginal) {
 
             if (pendientes.remove(audio)) {
@@ -157,11 +229,7 @@ public class Reproductor {
             }
         }
 
-        // Aplicar el patron Strategy
-
         modo.ordenar(ordenados);
-
-        // Reemplazar solamente las canciones pendientes
 
         for (int i = 0; i < ordenados.size(); i++) {
 
@@ -169,7 +237,7 @@ public class Reproductor {
         }
     }
 
-    // Reproducir el audio del indice actual
+    // Reproducir audio actual
 
     private void reproducirActual() {
 
@@ -180,65 +248,338 @@ public class Reproductor {
 
             Audio audio = cola.get(indiceActual);
 
-            abrirAudio(audio.getRutaSonido());
-
-            if (clip != null && clip.isOpen()) {
-
-                audioActual = audio;
-            }
+            abrirAudio(audio);
         }
     }
 
     // Abrir archivo WAV
 
-    private void abrirAudio(String ruta) {
+    private void abrirAudio(Audio audio) {
 
         cerrarClip();
 
+        versionAudio++;
+
+        audioActual = null;
+
+        datosOriginales = null;
+        datosProcesados = null;
+        formatoAudio = null;
+
         try (AudioInputStream sonido =
-                AudioSystem.getAudioInputStream(new File(ruta))) {
+                AudioSystem.getAudioInputStream(
+                        new File(audio.getRutaSonido()))) {
 
-            clip = AudioSystem.getClip();
+            formatoAudio = sonido.getFormat();
 
-            clip.open(sonido);
+            if (formatoCompatible()) {
 
-            Clip clipActual = clip;
+                datosOriginales = sonido.readAllBytes();
 
-            clip.addLineListener(evento -> {
+                datosProcesados = ecualizador.procesar(
+                        datosOriginales, formatoAudio);
 
-                if (evento.getType() == LineEvent.Type.STOP) {
+                abrirClipProcesado(datosProcesados, 0, true);
 
-                    SwingUtilities.invokeLater(() -> {
+            } else {
 
-                        if (clip == clipActual
-                                && avanceAutomatico
-                                && clipActual.isOpen()
-                                && !clipActual.isRunning()
-                                && clipActual.getFramePosition()
-                                >= clipActual.getFrameLength()) {
+                clip = AudioSystem.getClip();
 
-                            avanceAutomatico = false;
+                clip.open(sonido);
 
-                            if (haySiguiente()) {
+                registrarListener();
 
-                                siguiente();
-                            }
-                        }
-                    });
-                }
-            });
+                avanceAutomatico = true;
 
-            avanceAutomatico = true;
+                clip.start();
+            }
 
-            clip.start();
+            audioActual = audio;
 
         } catch (Exception e) {
 
             cerrarClip();
 
+            audioActual = null;
+            datosOriginales = null;
+            datosProcesados = null;
+            formatoAudio = null;
+
             System.out.println("Error al reproducir: "
                     + e.getMessage());
         }
+    }
+
+    // Comprobar formato compatible
+
+    private boolean formatoCompatible() {
+
+        if (formatoAudio == null) {
+
+            return false;
+        }
+
+        int canales = formatoAudio.getChannels();
+
+        return AudioFormat.Encoding.PCM_SIGNED.equals(
+                formatoAudio.getEncoding())
+
+                && formatoAudio.getSampleSizeInBits() == 16
+
+                && !formatoAudio.isBigEndian()
+
+                && canales >= 1
+
+                && canales <= 2
+
+                && formatoAudio.getFrameSize() == canales * 2
+
+                && formatoAudio.getSampleRate() > 0;
+    }
+
+    // Abrir Clip procesado
+
+    private void abrirClipProcesado(byte[] datos,
+            long posicion, boolean iniciar) throws Exception {
+
+        clip = AudioSystem.getClip();
+
+        clip.open(formatoAudio, datos, 0, datos.length);
+
+        registrarListener();
+
+        long posicionValida = Math.max(0,
+                Math.min(posicion, clip.getMicrosecondLength()));
+
+        clip.setMicrosecondPosition(posicionValida);
+
+        avanceAutomatico = iniciar;
+
+        if (iniciar) {
+
+            clip.start();
+        }
+    }
+
+    // Detectar final del audio
+
+    private void registrarListener() {
+
+        Clip clipActual = clip;
+
+        clipActual.addLineListener(evento -> {
+
+            if (evento.getType() == LineEvent.Type.STOP) {
+
+                SwingUtilities.invokeLater(() -> {
+
+                    if (clip == clipActual
+                            && avanceAutomatico
+                            && clipActual.isOpen()
+                            && !clipActual.isRunning()
+                            && clipActual.getFramePosition()
+                            >= clipActual.getFrameLength()) {
+
+                        avanceAutomatico = false;
+
+                        if (haySiguiente()) {
+
+                            siguiente();
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    // Cambiar preset del ecualizador
+
+    public void cambiarPreset(PresetEcualizador nuevoPreset) {
+
+        if (nuevoPreset == null
+                || nuevoPreset == ecualizador.getPresetActual()) {
+
+            return;
+        }
+
+        PresetEcualizador presetAnterior =
+                ecualizador.getPresetActual();
+
+        ecualizador.cambiarPreset(nuevoPreset);
+
+        if (clip == null || !clip.isOpen()
+                || datosOriginales == null
+                || !formatoCompatible()) {
+
+            return;
+        }
+
+        byte[] nuevosDatos;
+
+        try {
+
+            nuevosDatos = ecualizador.procesar(
+                    datosOriginales, formatoAudio);
+
+        } catch (Exception e) {
+
+            ecualizador.cambiarPreset(presetAnterior);
+
+            System.out.println("Error al procesar preset: "
+                    + e.getMessage());
+
+            return;
+        }
+
+        if (avanceAutomatico
+                && !clip.isRunning()
+                && clip.getFramePosition() >= clip.getFrameLength()
+                && haySiguiente()) {
+
+            siguiente();
+
+            return;
+        }
+
+        long posicion = getPosicion();
+
+        boolean estabaReproduciendo = estaReproduciendo();
+
+        byte[] datosAnteriores = datosProcesados;
+
+        cerrarClip();
+
+        try {
+
+            datosProcesados = nuevosDatos;
+
+            abrirClipProcesado(
+                    datosProcesados,
+                    posicion,
+                    estabaReproduciendo);
+
+        } catch (Exception e) {
+
+            cerrarClip();
+
+            ecualizador.cambiarPreset(presetAnterior);
+
+            datosProcesados = datosAnteriores;
+
+            try {
+
+                abrirClipProcesado(
+                        datosProcesados,
+                        posicion,
+                        estabaReproduciendo);
+
+            } catch (Exception error) {
+
+                cerrarClip();
+
+                audioActual = null;
+                datosOriginales = null;
+                datosProcesados = null;
+                formatoAudio = null;
+            }
+
+            System.out.println("Error al cambiar preset: "
+                    + e.getMessage());
+        }
+    }
+
+    public Ecualizador getEcualizador() {
+
+        return ecualizador;
+    }
+
+    // NUEVO: Calcular nivel digital en decibeles
+
+    public double getNivelDb() {
+
+        if (clip == null
+                || !clip.isOpen()
+                || datosProcesados == null
+                || !formatoCompatible()) {
+
+            return Double.NaN;
+        }
+
+        int canales = formatoAudio.getChannels();
+
+        int bytesPorFrame = formatoAudio.getFrameSize();
+
+        int totalFrames =
+                datosProcesados.length / bytesPorFrame;
+
+        int frameActual = clip.getFramePosition();
+
+        // Ventana de aproximadamente 30 milisegundos
+
+        int cantidadFrames = Math.max(1,
+                (int) (formatoAudio.getFrameRate() * 0.03));
+
+        if (frameActual >= totalFrames) {
+
+            return -60.0;
+        }
+
+        int frameFinal = Math.min(
+                frameActual + cantidadFrames, totalFrames);
+
+        double sumaCuadrados = 0;
+
+        int cantidadMuestras = 0;
+
+        for (int frame = frameActual;
+                frame < frameFinal; frame++) {
+
+            for (int canal = 0; canal < canales; canal++) {
+
+                int posicion = frame * bytesPorFrame
+                        + canal * 2;
+
+                short muestra = (short) (
+                        (datosProcesados[posicion + 1] << 8)
+                        | (datosProcesados[posicion] & 0xFF));
+
+                double valor = muestra;
+
+                sumaCuadrados += valor * valor;
+
+                cantidadMuestras++;
+            }
+        }
+
+        if (cantidadMuestras == 0) {
+
+            return -60.0;
+        }
+
+        // Calcular RMS
+
+        double rms = Math.sqrt(
+                sumaCuadrados / cantidadMuestras);
+
+        if (rms <= 0) {
+
+            return -60.0;
+        }
+
+        // Convertir a decibeles digitales
+
+        double db = 20 * Math.log10(rms / 32768.0);
+
+        // Limitar entre -60 y 0 dBFS
+
+        return Math.max(-60.0, Math.min(0.0, db));
+    }
+
+    // Identificador del audio para el visualizador
+
+    public long getVersionAudio() {
+
+        return versionAudio;
     }
 
     // Siguiente audio
@@ -247,7 +588,7 @@ public class Reproductor {
 
         if (haySiguiente()) {
 
-            indiceActual++;
+            indiceActual = (indiceActual + 1) % cola.size();
 
             reproducirActual();
         }
@@ -259,7 +600,8 @@ public class Reproductor {
 
         if (hayAnterior()) {
 
-            indiceActual--;
+            indiceActual = (indiceActual - 1
+                    + cola.size()) % cola.size();
 
             reproducirActual();
         }
@@ -267,16 +609,26 @@ public class Reproductor {
 
     public boolean haySiguiente() {
 
+        if (reproduciendoPodcast) {
+
+            return !cola.isEmpty() && indiceActual >= 0;
+        }
+
         return indiceActual >= 0
                 && indiceActual < cola.size() - 1;
     }
 
     public boolean hayAnterior() {
 
+        if (reproduciendoPodcast) {
+
+            return !cola.isEmpty() && indiceActual >= 0;
+        }
+
         return indiceActual > 0;
     }
 
-    // Pausar audio
+    // Pausar
 
     public void pausar() {
 
@@ -288,7 +640,7 @@ public class Reproductor {
         }
     }
 
-    // Reanudar audio
+    // Reanudar
 
     public void reanudar() {
 
@@ -298,6 +650,8 @@ public class Reproductor {
                     >= clip.getMicrosecondLength()) {
 
                 clip.setMicrosecondPosition(0);
+
+                versionAudio++;
             }
 
             avanceAutomatico = true;
@@ -306,7 +660,7 @@ public class Reproductor {
         }
     }
 
-    // Detener audio
+    // Detener
 
     public void detener() {
 
@@ -317,10 +671,10 @@ public class Reproductor {
             clip.stop();
 
             clip.setMicrosecondPosition(0);
+
+            versionAudio++;
         }
     }
-
-    // Comprobar reproduccion
 
     public boolean estaReproduciendo() {
 
@@ -328,8 +682,6 @@ public class Reproductor {
                 && clip.isOpen()
                 && clip.isRunning();
     }
-
-    // Duracion total del audio
 
     public long getDuracion() {
 
@@ -341,8 +693,6 @@ public class Reproductor {
         return 0;
     }
 
-    // Posicion actual del audio
-
     public long getPosicion() {
 
         if (clip != null && clip.isOpen()) {
@@ -353,25 +703,24 @@ public class Reproductor {
         return 0;
     }
 
-    // Obtener audio actual
-
     public Audio getAudioActual() {
 
         return audioActual;
     }
-
-    // Obtener modo seleccionado
 
     public ModoReproduccion getModo() {
 
         return modo;
     }
 
-    // Comprobar si se reproduce una playlist
-
     public boolean isReproduciendoPlaylist() {
 
         return reproduciendoPlaylist;
+    }
+
+    public boolean isReproduciendoPodcast() {
+
+        return reproduciendoPodcast;
     }
 
     // Cerrar solamente el Clip
@@ -390,11 +739,9 @@ public class Reproductor {
 
             anterior.close();
         }
-
-        audioActual = null;
     }
 
-    // Cerrar reproductor y limpiar las colas
+    // Cerrar reproductor completamente
 
     public void cerrar() {
 
@@ -407,5 +754,14 @@ public class Reproductor {
         ultimoIndiceVisitado = -1;
 
         reproduciendoPlaylist = false;
+        reproduciendoPodcast = false;
+
+        audioActual = null;
+
+        datosOriginales = null;
+        datosProcesados = null;
+        formatoAudio = null;
+
+        versionAudio++;
     }
 }
