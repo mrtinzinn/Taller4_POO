@@ -1,7 +1,9 @@
 package logica;
 
 import java.util.ArrayList;
+
 import dominio.Audio;
+import dominio.Cancion;
 import dominio.Playlist;
 
 public interface Sistema {
@@ -12,4 +14,13 @@ public interface Sistema {
 
     ArrayList<Playlist> getPlaylists();
 
+    void crearPlaylist(String nombre);
+
+    Playlist buscarPlaylist(String nombre);
+
+    void agregarCancionPlaylist(String nombrePlaylist, Cancion cancion);
+
+    Reproductor getReproductor();
+    
+    ArrayList<Audio> buscarAudios(String texto);
 }

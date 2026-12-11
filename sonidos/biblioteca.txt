@@ -1,0 +1,6 @@
+cancion;Feel It;d4vd;Indie Pop;sonidos/d4vd - Feel it.wav;portadas/d4vd - Feel it.png
+cancion;Cancion 2;Artista 2;Pop;sonidos/cancion2.wav;portadas/cancion2.png
+cancion;Cancion 3;Artista 3;Jazz;sonidos/cancion3.wav;portadas/cancion3.png
+podcast;Introduccion a POO;Aprendiendo Java;1;sonidos/podcast1.wav;portadas/podcast.png
+podcast;Herencia;Aprendiendo Java;2;sonidos/podcast2.wav;portadas/podcast.png
+podcast;Patrones de diseno;Aprendiendo Java;3;sonidos/podcast3.wav;portadas/podcast.png
