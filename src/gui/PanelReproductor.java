@@ -135,7 +135,15 @@ public class PanelReproductor extends JPanel {
         btnAnterior.setEnabled(false);
         btnSiguiente.setEnabled(false);
 
-   
+        btnAnterior.addActionListener(e -> {
+
+            reproductor.anterior();
+        });
+
+        btnSiguiente.addActionListener(e -> {
+
+            reproductor.siguiente();
+        });
 
         timer = new Timer(100, e -> actualizarProgreso());
 
@@ -216,6 +224,9 @@ public class PanelReproductor extends JPanel {
 
         btnPausar.setEnabled(duracion > 0);
         btnDetener.setEnabled(duracion > 0);
+        
+        btnAnterior.setEnabled(reproductor.hayAnterior());
+        btnSiguiente.setEnabled(reproductor.haySiguiente());
     }
 
     private String formatearTiempo(long microsegundos) {

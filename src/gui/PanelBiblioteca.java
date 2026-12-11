@@ -27,6 +27,7 @@ public class PanelBiblioteca extends JPanel {
         setLayout(new BorderLayout(10, 10));
 
         modelo = new DefaultListModel<Audio>();
+
         listaAudios = new JList<Audio>(modelo);
 
         listaAudios.setSelectionMode(
@@ -35,7 +36,9 @@ public class PanelBiblioteca extends JPanel {
         buscador = new JTextField();
 
         btnBuscar = new JButton("Buscar");
+
         btnReproducir = new JButton("Reproducir");
+
         btnAgregarPlaylist = new JButton("Agregar a playlist");
 
         // Panel superior
@@ -43,7 +46,9 @@ public class PanelBiblioteca extends JPanel {
         JPanel panelSuperior = new JPanel(new BorderLayout());
 
         panelSuperior.add(new JLabel("Buscar: "), BorderLayout.WEST);
+
         panelSuperior.add(buscador, BorderLayout.CENTER);
+
         panelSuperior.add(btnBuscar, BorderLayout.EAST);
 
         // Panel inferior
@@ -51,10 +56,15 @@ public class PanelBiblioteca extends JPanel {
         JPanel panelInferior = new JPanel();
 
         panelInferior.add(btnReproducir);
+
         panelInferior.add(btnAgregarPlaylist);
 
+        // Distribucion de los componentes
+
         add(panelSuperior, BorderLayout.NORTH);
+
         add(new JScrollPane(listaAudios), BorderLayout.CENTER);
+
         add(panelInferior, BorderLayout.SOUTH);
 
         // Eventos del buscador
@@ -63,7 +73,7 @@ public class PanelBiblioteca extends JPanel {
 
         buscador.addActionListener(e -> cargarAudios());
 
-        // Evento reproducir
+        // Evento reproducir desde la biblioteca
 
         btnReproducir.addActionListener(e -> {
 
@@ -71,7 +81,8 @@ public class PanelBiblioteca extends JPanel {
 
             if (seleccionado != null) {
 
-                sistema.getReproductor().reproducir(seleccionado);
+                sistema.getReproductor().reproducirDesdeBiblioteca(
+                        seleccionado, sistema.getBiblioteca());
 
             } else {
 
@@ -87,6 +98,8 @@ public class PanelBiblioteca extends JPanel {
         cargarAudios();
     }
 
+    // Cargar y buscar audios
+
     private void cargarAudios() {
 
         modelo.clear();
@@ -96,6 +109,8 @@ public class PanelBiblioteca extends JPanel {
             modelo.addElement(audio);
         }
     }
+
+    // Agregar canciones a una playlist
 
     private void agregarAPlaylist() {
 

@@ -11,6 +11,7 @@ import javax.sound.sampled.LineEvent;
 import javax.swing.SwingUtilities;
 
 import dominio.Audio;
+import dominio.Cancion;
 
 public class Reproductor {
 
@@ -42,11 +43,38 @@ public class Reproductor {
         reproducirActual();
     }
 
+    // Reproducir desde la biblioteca
+
+    public void reproducirDesdeBiblioteca(Audio seleccionado,
+            List<Audio> biblioteca) {
+
+        if (!(seleccionado instanceof Cancion)) {
+
+            reproducir(seleccionado);
+            return;
+        }
+
+        cola.clear();
+
+        for (Audio audio : biblioteca) {
+
+            if (audio instanceof Cancion) {
+
+                cola.add(audio);
+            }
+        }
+
+        indiceActual = cola.indexOf(seleccionado);
+
+        reproducirActual();
+    }
+
     // Reproducir una playlist completa
 
     public void reproducirPlaylist(List<? extends Audio> audios) {
 
         if (audios.isEmpty()) {
+
             return;
         }
 
@@ -105,6 +133,7 @@ public class Reproductor {
                             avanceAutomatico = false;
 
                             if (haySiguiente()) {
+
                                 siguiente();
                             }
                         }
@@ -204,12 +233,16 @@ public class Reproductor {
         }
     }
 
+    // Comprobar si se esta reproduciendo
+
     public boolean estaReproduciendo() {
 
         return clip != null
                 && clip.isOpen()
                 && clip.isRunning();
     }
+
+    // Duracion total
 
     public long getDuracion() {
 
@@ -221,6 +254,8 @@ public class Reproductor {
         return 0;
     }
 
+    // Posicion actual
+
     public long getPosicion() {
 
         if (clip != null && clip.isOpen()) {
@@ -230,6 +265,8 @@ public class Reproductor {
 
         return 0;
     }
+
+    // Obtener audio actual
 
     public Audio getAudioActual() {
 

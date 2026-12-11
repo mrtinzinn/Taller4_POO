@@ -108,7 +108,31 @@ public class PanelPlaylists extends JPanel {
 
        
 
-        btnReproducir.setEnabled(false);
+        btnReproducir.addActionListener(e -> {
+
+            String nombre = listaPlaylists.getSelectedValue();
+
+            if (nombre == null) {
+
+                JOptionPane.showMessageDialog(this,
+                        "Seleccione una playlist");
+
+                return;
+            }
+
+            Playlist playlist = sistema.buscarPlaylist(nombre);
+
+            if (playlist == null || playlist.getCanciones().isEmpty()) {
+
+                JOptionPane.showMessageDialog(this,
+                        "La playlist esta vacia");
+
+                return;
+            }
+
+            sistema.getReproductor().reproducirPlaylist(
+                    playlist.getCanciones());
+        });
 
         cargarPlaylists();
     }
