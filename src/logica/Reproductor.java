@@ -13,27 +13,47 @@ import javax.swing.SwingUtilities;
 import dominio.Audio;
 import dominio.Cancion;
 
+import patrones.ModoReproduccion;
+import patrones.ModoNormal;
+
 public class Reproductor {
 
     private Clip clip;
     private Audio audioActual;
 
     private ArrayList<Audio> cola;
+    private ArrayList<Audio> colaOriginal;
+
     private int indiceActual;
+    private int ultimoIndiceVisitado;
 
     private boolean avanceAutomatico;
+    private boolean reproduciendoPlaylist;
+
+    private ModoReproduccion modo;
 
     public Reproductor() {
 
         cola = new ArrayList<Audio>();
+        colaOriginal = new ArrayList<Audio>();
+
         indiceActual = -1;
+        ultimoIndiceVisitado = -1;
+
         avanceAutomatico = false;
+        reproduciendoPlaylist = false;
+
+        modo = new ModoNormal();
     }
 
     // Reproducir un audio individual
 
     public void reproducir(Audio audio) {
 
+        reproduciendoPlaylist = false;
+        ultimoIndiceVisitado = -1;
+
+        colaOriginal.clear();
         cola.clear();
 
         cola.add(audio);
@@ -54,6 +74,10 @@ public class Reproductor {
             return;
         }
 
+        reproduciendoPlaylist = false;
+        ultimoIndiceVisitado = -1;
+
+        colaOriginal.clear();
         cola.clear();
 
         for (Audio audio : biblioteca) {
@@ -74,15 +98,75 @@ public class Reproductor {
     public void reproducirPlaylist(List<? extends Audio> audios) {
 
         if (audios.isEmpty()) {
-
             return;
         }
 
         cola = new ArrayList<Audio>(audios);
+        colaOriginal = new ArrayList<Audio>(audios);
+
+        reproduciendoPlaylist = true;
 
         indiceActual = 0;
+        ultimoIndiceVisitado = -1;
+
+        ordenarPendientes();
 
         reproducirActual();
+    }
+
+    // Cambiar estrategia de reproduccion
+
+    public void cambiarModo(ModoReproduccion nuevoModo) {
+
+        if (nuevoModo != null) {
+
+            modo = nuevoModo;
+
+            ordenarPendientes();
+        }
+    }
+
+    // Ordenar solamente las canciones pendientes
+
+    private void ordenarPendientes() {
+
+        if (!reproduciendoPlaylist || cola.isEmpty()) {
+
+            return;
+        }
+
+        int inicio = ultimoIndiceVisitado + 1;
+
+        if (inicio >= cola.size()) {
+
+            return;
+        }
+
+        ArrayList<Audio> pendientes = new ArrayList<Audio>(
+                cola.subList(inicio, cola.size()));
+
+        ArrayList<Audio> ordenados = new ArrayList<Audio>();
+
+        // Recuperar el orden original de las canciones pendientes
+
+        for (Audio audio : colaOriginal) {
+
+            if (pendientes.remove(audio)) {
+
+                ordenados.add(audio);
+            }
+        }
+
+        // Aplicar el patron Strategy
+
+        modo.ordenar(ordenados);
+
+        // Reemplazar solamente las canciones pendientes
+
+        for (int i = 0; i < ordenados.size(); i++) {
+
+            cola.set(inicio + i, ordenados.get(i));
+        }
     }
 
     // Reproducir el audio del indice actual
@@ -90,6 +174,9 @@ public class Reproductor {
     private void reproducirActual() {
 
         if (indiceActual >= 0 && indiceActual < cola.size()) {
+
+            ultimoIndiceVisitado = Math.max(
+                    ultimoIndiceVisitado, indiceActual);
 
             Audio audio = cola.get(indiceActual);
 
@@ -233,7 +320,7 @@ public class Reproductor {
         }
     }
 
-    // Comprobar si se esta reproduciendo
+    // Comprobar reproduccion
 
     public boolean estaReproduciendo() {
 
@@ -242,7 +329,7 @@ public class Reproductor {
                 && clip.isRunning();
     }
 
-    // Duracion total
+    // Duracion total del audio
 
     public long getDuracion() {
 
@@ -254,7 +341,7 @@ public class Reproductor {
         return 0;
     }
 
-    // Posicion actual
+    // Posicion actual del audio
 
     public long getPosicion() {
 
@@ -271,6 +358,20 @@ public class Reproductor {
     public Audio getAudioActual() {
 
         return audioActual;
+    }
+
+    // Obtener modo seleccionado
+
+    public ModoReproduccion getModo() {
+
+        return modo;
+    }
+
+    // Comprobar si se reproduce una playlist
+
+    public boolean isReproduciendoPlaylist() {
+
+        return reproduciendoPlaylist;
     }
 
     // Cerrar solamente el Clip
@@ -293,14 +394,18 @@ public class Reproductor {
         audioActual = null;
     }
 
-    // Cerrar reproductor y limpiar cola
+    // Cerrar reproductor y limpiar las colas
 
     public void cerrar() {
 
         cerrarClip();
 
         cola.clear();
+        colaOriginal.clear();
 
         indiceActual = -1;
+        ultimoIndiceVisitado = -1;
+
+        reproduciendoPlaylist = false;
     }
 }

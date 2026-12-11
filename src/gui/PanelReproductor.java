@@ -10,6 +10,10 @@ import dominio.Audio;
 import dominio.Cancion;
 import dominio.EpisodioPodcast;
 
+import patrones.ModoNormal;
+import patrones.ModoAleatorio;
+import patrones.ModoDuracion;
+
 public class PanelReproductor extends JPanel {
 
     private Sistema sistema;
@@ -23,6 +27,8 @@ public class PanelReproductor extends JPanel {
     private JButton btnPausar;
     private JButton btnSiguiente;
     private JButton btnDetener;
+
+    private JComboBox<String> selectorModo;
 
     private JProgressBar barraProgreso;
 
@@ -42,7 +48,7 @@ public class PanelReproductor extends JPanel {
 
         setBorder(BorderFactory.createTitledBorder("Reproductor"));
 
-        
+        // Informacion del audio
 
         lblTitulo = new JLabel("Sin audio seleccionado");
 
@@ -56,31 +62,41 @@ public class PanelReproductor extends JPanel {
 
         lblTiempo = new JLabel("00:00 / 00:00");
 
-       
+        // Portada
 
         portada = new PanelPortada();
 
         ultimoAudio = null;
 
-        
+        // Botones
 
         btnAnterior = new JButton("Anterior");
         btnPausar = new JButton("Reproducir");
         btnSiguiente = new JButton("Siguiente");
         btnDetener = new JButton("Detener");
 
-        
+        // Selector de modos
+
+        String[] modos = {
+                "Normal",
+                "Aleatorio",
+                "Duracion ascendente"
+        };
+
+        selectorModo = new JComboBox<String>(modos);
+
+        // Barra de progreso
 
         barraProgreso = new JProgressBar(0, 1000);
 
-        
+        // Panel de informacion
 
         JPanel panelInformacion = new JPanel(new GridLayout(2, 1));
 
         panelInformacion.add(lblTitulo);
         panelInformacion.add(lblInformacion);
 
-      
+        // Panel de botones
 
         JPanel panelBotones = new JPanel(new FlowLayout());
 
@@ -89,14 +105,17 @@ public class PanelReproductor extends JPanel {
         panelBotones.add(btnDetener);
         panelBotones.add(btnSiguiente);
 
-      
+        panelBotones.add(new JLabel("Modo:"));
+        panelBotones.add(selectorModo);
+
+        // Panel de progreso
 
         JPanel panelProgreso = new JPanel(new BorderLayout(10, 10));
 
         panelProgreso.add(barraProgreso, BorderLayout.CENTER);
         panelProgreso.add(lblTiempo, BorderLayout.EAST);
 
-      
+        // Panel central
 
         JPanel panelCentral = new JPanel(new BorderLayout(5, 5));
 
@@ -104,12 +123,12 @@ public class PanelReproductor extends JPanel {
         panelCentral.add(panelBotones, BorderLayout.CENTER);
         panelCentral.add(panelProgreso, BorderLayout.SOUTH);
 
-       
+        // Distribucion del reproductor
 
         add(portada, BorderLayout.WEST);
         add(panelCentral, BorderLayout.CENTER);
 
-     
+        // Evento pausar y reanudar
 
         btnPausar.addActionListener(e -> {
 
@@ -123,32 +142,71 @@ public class PanelReproductor extends JPanel {
             }
         });
 
-        
+        // Evento detener
 
         btnDetener.addActionListener(e -> {
 
             reproductor.detener();
         });
 
-        
-
-        btnAnterior.setEnabled(false);
-        btnSiguiente.setEnabled(false);
+        // Evento anterior
 
         btnAnterior.addActionListener(e -> {
 
             reproductor.anterior();
         });
 
+        // Evento siguiente
+
         btnSiguiente.addActionListener(e -> {
 
             reproductor.siguiente();
         });
 
+        // Evento cambiar modo de reproduccion
+
+        selectorModo.addActionListener(e -> {
+
+            String seleccionado =
+                    (String) selectorModo.getSelectedItem();
+
+            switch (seleccionado) {
+
+                case "Normal":
+
+                    reproductor.cambiarModo(new ModoNormal());
+
+                    break;
+
+                case "Aleatorio":
+
+                    reproductor.cambiarModo(new ModoAleatorio());
+
+                    break;
+
+                case "Duracion ascendente":
+
+                    reproductor.cambiarModo(new ModoDuracion());
+
+                    break;
+            }
+        });
+
+        // Estado inicial de los botones
+
+        btnAnterior.setEnabled(false);
+        btnSiguiente.setEnabled(false);
+        btnPausar.setEnabled(false);
+        btnDetener.setEnabled(false);
+
+        // Temporizador
+
         timer = new Timer(100, e -> actualizarProgreso());
 
         timer.start();
     }
+
+    // Actualizar informacion y portada
 
     private void actualizarAudio() {
 
@@ -192,6 +250,8 @@ public class PanelReproductor extends JPanel {
         }
     }
 
+    // Actualizar barra de progreso
+
     private void actualizarProgreso() {
 
         actualizarAudio();
@@ -223,11 +283,15 @@ public class PanelReproductor extends JPanel {
         }
 
         btnPausar.setEnabled(duracion > 0);
+
         btnDetener.setEnabled(duracion > 0);
-        
+
         btnAnterior.setEnabled(reproductor.hayAnterior());
+
         btnSiguiente.setEnabled(reproductor.haySiguiente());
     }
+
+    // Convertir microsegundos a minutos y segundos
 
     private String formatearTiempo(long microsegundos) {
 
