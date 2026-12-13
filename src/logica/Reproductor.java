@@ -21,6 +21,10 @@ import patrones.ModoReproduccion;
 import patrones.ModoNormal;
 import patrones.PresetEcualizador;
 
+/**
+ * Controla el Clip de audio, las colas de reproducción, el ecualizador y el registro de estadísticas.
+ */
+
 public class Reproductor {
 
     private Clip clip;
@@ -45,10 +49,17 @@ public class Reproductor {
     private byte[] datosOriginales;
     private byte[] datosProcesados;
 
-    // Identificador para reiniciar el visualizador
-
     private long versionAudio;
 
+    // Estadisticas Wrapped
+
+    private long ultimaPosicionContabilizada;
+    private boolean sesionActiva;
+
+    /**
+     * Inicializa las colas, el modo normal, el ecualizador y los indicadores de reproducción.
+     */
+    
     public Reproductor() {
 
         cola = new ArrayList<Audio>();
@@ -66,9 +77,16 @@ public class Reproductor {
         ecualizador = new Ecualizador();
 
         versionAudio = 0;
+
+        ultimaPosicionContabilizada = 0;
+        sesionActiva = false;
     }
 
-    // Reproducir audio individual
+    /**
+     * Prepara una cola individual e inicia el audio indicado.
+     *
+     * @param audio Audio que se reproducirá.
+     */
 
     public void reproducir(Audio audio) {
 
@@ -87,7 +105,12 @@ public class Reproductor {
         reproducirActual();
     }
 
-    // Reproducir desde biblioteca
+    /**
+     * Selecciona el audio y prepara una cola de canciones o episodios según su tipo.
+     *
+     * @param seleccionado Audio elegido.
+     * @param biblioteca Biblioteca de audios disponible.
+     */
 
     public void reproducirDesdeBiblioteca(Audio seleccionado,
             List<Audio> biblioteca) {
@@ -128,7 +151,12 @@ public class Reproductor {
         reproducirActual();
     }
 
-    // Reproducir podcast
+    /**
+     * Agrupa los episodios del mismo podcast, los ordena por número e inicia el seleccionado.
+     *
+     * @param seleccionado Episodio elegido.
+     * @param biblioteca Biblioteca de audios disponible.
+     */
 
     public void reproducirPodcast(EpisodioPodcast seleccionado,
             List<Audio> biblioteca) {
@@ -165,7 +193,12 @@ public class Reproductor {
         reproducirActual();
     }
 
-    // Reproducir playlist
+    /**
+     * Crea la cola a partir de una lista no vacía, aplica el modo activo e inicia la reproducción.
+     *
+     * @param audios Audios de la playlist.
+     */
+
 
     public void reproducirPlaylist(List<? extends Audio> audios) {
 
@@ -188,7 +221,11 @@ public class Reproductor {
         reproducirActual();
     }
 
-    // Cambiar estrategia de reproduccion
+    /**
+     * Cambia la estrategia de reproducción y reordena las canciones pendientes de la playlist.
+     *
+     * @param nuevoModo Nueva estrategia de ordenamiento.
+     */
 
     public void cambiarModo(ModoReproduccion nuevoModo) {
 
@@ -200,7 +237,9 @@ public class Reproductor {
         }
     }
 
-    // Ordenar canciones pendientes
+    /**
+     * Reordena únicamente los elementos de la playlist que aún no se han visitado.
+     */
 
     private void ordenarPendientes() {
 
@@ -237,7 +276,9 @@ public class Reproductor {
         }
     }
 
-    // Reproducir audio actual
+    /**
+     * Abre el audio de la posición actual de la cola si el índice es válido.
+     */
 
     private void reproducirActual() {
 
@@ -252,7 +293,11 @@ public class Reproductor {
         }
     }
 
-    // Abrir archivo WAV
+    /**
+     * Cierra el Clip anterior, carga el archivo, aplica el preset si es compatible y registra el inicio de reproducción.
+     *
+     * @param audio Audio que se desea abrir.
+     */
 
     private void abrirAudio(Audio audio) {
 
@@ -261,6 +306,9 @@ public class Reproductor {
         versionAudio++;
 
         audioActual = null;
+
+        sesionActiva = false;
+        ultimaPosicionContabilizada = 0;
 
         datosOriginales = null;
         datosProcesados = null;
@@ -296,11 +344,20 @@ public class Reproductor {
 
             audioActual = audio;
 
+            // Registrar una nueva reproduccion
+
+            audioActual.registrarReproduccion();
+
+            sesionActiva = true;
+
         } catch (Exception e) {
 
             cerrarClip();
 
             audioActual = null;
+
+            sesionActiva = false;
+
             datosOriginales = null;
             datosProcesados = null;
             formatoAudio = null;
@@ -310,7 +367,11 @@ public class Reproductor {
         }
     }
 
-    // Comprobar formato compatible
+    /**
+     * Comprueba si el formato permite ecualizar muestras PCM de 16 bits little endian de uno o dos canales.
+     *
+     * @return True si el formato es compatible; false en otro caso.
+     */
 
     private boolean formatoCompatible() {
 
@@ -337,7 +398,14 @@ public class Reproductor {
                 && formatoAudio.getSampleRate() > 0;
     }
 
-    // Abrir Clip procesado
+    /**
+     * Abre un Clip con los bytes procesados, restaura la posición y lo inicia si corresponde.
+     *
+     * @param datos Bytes procesados.
+     * @param posicion Posición en microsegundos.
+     * @param iniciar Indica si debe iniciar la reproducción.
+     * @throws Exception Si no es posible abrir o configurar el Clip.
+     */
 
     private void abrirClipProcesado(byte[] datos,
             long posicion, boolean iniciar) throws Exception {
@@ -353,6 +421,10 @@ public class Reproductor {
 
         clip.setMicrosecondPosition(posicionValida);
 
+        // Evitar contabilizar dos veces el tiempo
+
+        ultimaPosicionContabilizada = getPosicion();
+
         avanceAutomatico = iniciar;
 
         if (iniciar) {
@@ -361,7 +433,9 @@ public class Reproductor {
         }
     }
 
-    // Detectar final del audio
+    /**
+     * Registra el evento de final de audio para contabilizar el tiempo y avanzar automáticamente cuando corresponde.
+     */
 
     private void registrarListener() {
 
@@ -380,11 +454,16 @@ public class Reproductor {
                             && clipActual.getFramePosition()
                             >= clipActual.getFrameLength()) {
 
+                        actualizarTiempoReproducido();
+
                         avanceAutomatico = false;
+                        sesionActiva = false;
+
+                        // Avance automatico sin registrar salto
 
                         if (haySiguiente()) {
 
-                            siguiente();
+                            avanzarCola();
                         }
                     }
                 });
@@ -392,7 +471,12 @@ public class Reproductor {
         });
     }
 
-    // Cambiar preset del ecualizador
+    /**
+     * Procesa el audio original con otro preset y restaura la posición y el estado del Clip; intenta recuperar el anterior si falla.
+     *
+     * @param nuevoPreset Preset que se desea aplicar.
+     */
+
 
     public void cambiarPreset(PresetEcualizador nuevoPreset) {
 
@@ -431,19 +515,37 @@ public class Reproductor {
             return;
         }
 
+        // Comprobar si termino naturalmente
+
         if (avanceAutomatico
                 && !clip.isRunning()
-                && clip.getFramePosition() >= clip.getFrameLength()
-                && haySiguiente()) {
+                && clip.getFramePosition()
+                >= clip.getFrameLength()) {
 
-            siguiente();
+            actualizarTiempoReproducido();
 
-            return;
+            avanceAutomatico = false;
+            sesionActiva = false;
+
+            if (haySiguiente()) {
+
+                avanzarCola();
+
+                return;
+            }
         }
 
-        long posicion = getPosicion();
-
         boolean estabaReproduciendo = estaReproduciendo();
+
+        // Detener antes de guardar la posicion definitiva
+
+        avanceAutomatico = false;
+
+        clip.stop();
+
+        actualizarTiempoReproducido();
+
+        long posicion = getPosicion();
 
         byte[] datosAnteriores = datosProcesados;
 
@@ -478,9 +580,14 @@ public class Reproductor {
                 cerrarClip();
 
                 audioActual = null;
+
                 datosOriginales = null;
                 datosProcesados = null;
                 formatoAudio = null;
+
+                sesionActiva = false;
+
+                versionAudio++;
             }
 
             System.out.println("Error al cambiar preset: "
@@ -488,12 +595,22 @@ public class Reproductor {
         }
     }
 
+    /**
+     * Consulta el administrador de presets.
+     *
+     * @return Ecualizador del reproductor.
+     */
+    
     public Ecualizador getEcualizador() {
 
         return ecualizador;
     }
 
-    // NUEVO: Calcular nivel digital en decibeles
+    /**
+     * Calcula el nivel RMS de una ventana de aproximadamente 30 ms de muestras procesadas y lo convierte a dBFS.
+     *
+     * @return Nivel entre -60 y 0 dBFS, o NaN si no está disponible.
+     */
 
     public double getNivelDb() {
 
@@ -512,9 +629,8 @@ public class Reproductor {
         int totalFrames =
                 datosProcesados.length / bytesPorFrame;
 
-        int frameActual = clip.getFramePosition();
-
-        // Ventana de aproximadamente 30 milisegundos
+        int frameActual = Math.max(0,
+                clip.getFramePosition());
 
         int cantidadFrames = Math.max(1,
                 (int) (formatoAudio.getFrameRate() * 0.03));
@@ -556,8 +672,6 @@ public class Reproductor {
             return -60.0;
         }
 
-        // Calcular RMS
-
         double rms = Math.sqrt(
                 sumaCuadrados / cantidadMuestras);
 
@@ -566,25 +680,75 @@ public class Reproductor {
             return -60.0;
         }
 
-        // Convertir a decibeles digitales
-
         double db = 20 * Math.log10(rms / 32768.0);
-
-        // Limitar entre -60 y 0 dBFS
 
         return Math.max(-60.0, Math.min(0.0, db));
     }
 
-    // Identificador del audio para el visualizador
-
+    /**
+     * Consulta el identificador de actualización del visualizador.
+     *
+     * @return Versión actual del audio.
+     */
+    
     public long getVersionAudio() {
 
         return versionAudio;
     }
 
-    // Siguiente audio
+    /**
+     * Acumula el incremento de la posición del Clip desde la última contabilización.
+     */
+
+    public void actualizarTiempoReproducido() {
+
+        if (audioActual == null
+                || clip == null
+                || !clip.isOpen()) {
+
+            return;
+        }
+
+        long posicionActual = getPosicion();
+
+        long diferencia = posicionActual
+                - ultimaPosicionContabilizada;
+
+        if (diferencia > 0) {
+
+            audioActual.agregarTiempoReproducido(diferencia);
+        }
+
+        ultimaPosicionContabilizada = posicionActual;
+    }
+
+    /**
+     * Avanza manualmente si hay otro audio y registra un salto de canción cuando corresponde.
+     */
 
     public void siguiente() {
+
+        if (haySiguiente()) {
+
+            // Registrar salto solamente de una cancion
+
+            if (audioActual instanceof Cancion
+                    && sesionActiva
+                    && getDuracion() > 0
+                    && getPosicion() < getDuracion()) {
+
+                audioActual.registrarSalto();
+            }
+
+            avanzarCola();
+        }
+    }
+
+    /**
+     * Avanza al siguiente elemento de la cola sin registrar un salto manual.
+     */
+
+    private void avanzarCola() {
 
         if (haySiguiente()) {
 
@@ -594,7 +758,9 @@ public class Reproductor {
         }
     }
 
-    // Audio anterior
+    /**
+     * Retrocede al elemento anterior si está disponible.
+     */
 
     public void anterior() {
 
@@ -607,6 +773,12 @@ public class Reproductor {
         }
     }
 
+    /**
+     * Comprueba si se puede avanzar, considerando el ciclo de podcasts.
+     *
+     * @return True si hay un siguiente audio; false en otro caso.
+     */
+    
     public boolean haySiguiente() {
 
         if (reproduciendoPodcast) {
@@ -618,6 +790,13 @@ public class Reproductor {
                 && indiceActual < cola.size() - 1;
     }
 
+    /**
+     * Comprueba si se puede retroceder, considerando el ciclo de podcasts.
+     *
+     * @return True si hay un audio anterior; false en otro caso.
+     */
+
+    
     public boolean hayAnterior() {
 
         if (reproduciendoPodcast) {
@@ -628,7 +807,9 @@ public class Reproductor {
         return indiceActual > 0;
     }
 
-    // Pausar
+    /**
+     * Detiene temporalmente el Clip y contabiliza el tiempo transcurrido.
+     */
 
     public void pausar() {
 
@@ -637,19 +818,34 @@ public class Reproductor {
             avanceAutomatico = false;
 
             clip.stop();
+
+            actualizarTiempoReproducido();
         }
     }
 
-    // Reanudar
+    /**
+     * Continúa la reproducción desde su posición o reinicia un audio terminado; registra un nuevo inicio cuando corresponde.
+     */
 
     public void reanudar() {
 
         if (clip != null && clip.isOpen()) {
 
+            if (clip.isRunning()) {
+
+                return;
+            }
+
+            actualizarTiempoReproducido();
+
             if (clip.getMicrosecondPosition()
                     >= clip.getMicrosecondLength()) {
 
                 clip.setMicrosecondPosition(0);
+
+                ultimaPosicionContabilizada = 0;
+
+                sesionActiva = false;
 
                 versionAudio++;
             }
@@ -657,10 +853,21 @@ public class Reproductor {
             avanceAutomatico = true;
 
             clip.start();
+
+            // Contar otra reproduccion solo si es un nuevo inicio
+
+            if (!sesionActiva && audioActual != null) {
+
+                audioActual.registrarReproduccion();
+
+                sesionActiva = true;
+            }
         }
     }
 
-    // Detener
+    /**
+     * Detiene el audio, acumula el tiempo escuchado y devuelve la posición a cero.
+     */
 
     public void detener() {
 
@@ -670,12 +877,24 @@ public class Reproductor {
 
             clip.stop();
 
+            actualizarTiempoReproducido();
+
             clip.setMicrosecondPosition(0);
+
+            ultimaPosicionContabilizada = 0;
+
+            sesionActiva = false;
 
             versionAudio++;
         }
     }
 
+    /**
+     * Comprueba si existe un Clip abierto que está en ejecución.
+     *
+     * @return True si el Clip está reproduciendo; false en otro caso.
+     */
+    
     public boolean estaReproduciendo() {
 
         return clip != null
@@ -683,6 +902,12 @@ public class Reproductor {
                 && clip.isRunning();
     }
 
+    /**
+     * Consulta la duración del Clip abierto.
+     *
+     * @return Duración en microsegundos o cero si no hay Clip abierto.
+     */
+    
     public long getDuracion() {
 
         if (clip != null && clip.isOpen()) {
@@ -693,6 +918,13 @@ public class Reproductor {
         return 0;
     }
 
+    /**
+     * Consulta la posición del Clip abierto.
+     *
+     * @return Posición en microsegundos o cero si no hay Clip abierto.
+     */
+
+    
     public long getPosicion() {
 
         if (clip != null && clip.isOpen()) {
@@ -703,27 +935,56 @@ public class Reproductor {
         return 0;
     }
 
+    /**
+     * Consulta el audio seleccionado actualmente.
+     *
+     * @return Audio actual o null si no hay audio.
+     */	
+    
     public Audio getAudioActual() {
 
         return audioActual;
     }
+    
+    /**
+     * Consulta la estrategia de reproducción activa.
+     *
+     * @return Modo de reproducción actual.
+     */
+
 
     public ModoReproduccion getModo() {
 
         return modo;
     }
 
+    /**
+     * Consulta si la cola actual corresponde a una playlist.
+     *
+     * @return True si la cola es de playlist; false en otro caso.
+     */
+    
     public boolean isReproduciendoPlaylist() {
 
         return reproduciendoPlaylist;
     }
 
+    /**
+     * Consulta si la cola actual corresponde a un podcast.
+     *
+     * @return True si la cola es de podcast; false en otro caso.
+     */
+
+    
     public boolean isReproduciendoPodcast() {
 
         return reproduciendoPodcast;
     }
 
-    // Cerrar solamente el Clip
+    /**
+     * Detiene el Clip, contabiliza el tiempo pendiente y libera sus recursos.
+     */
+
 
     private void cerrarClip() {
 
@@ -731,17 +992,25 @@ public class Reproductor {
 
         Clip anterior = clip;
 
-        clip = null;
-
         if (anterior != null) {
 
             anterior.stop();
 
+            // Guardar tiempo antes de cerrar
+
+            actualizarTiempoReproducido();
+
+            clip = null;
+
             anterior.close();
         }
+
+        ultimaPosicionContabilizada = 0;
     }
 
-    // Cerrar reproductor completamente
+    /**
+     * Cierra el Clip y limpia las colas, datos de audio e indicadores de reproducción.
+     */
 
     public void cerrar() {
 
@@ -755,6 +1024,8 @@ public class Reproductor {
 
         reproduciendoPlaylist = false;
         reproduciendoPodcast = false;
+
+        sesionActiva = false;
 
         audioActual = null;
 

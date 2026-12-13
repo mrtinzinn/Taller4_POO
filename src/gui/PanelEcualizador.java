@@ -8,6 +8,11 @@ import logica.Reproductor;
 
 import patrones.PresetEcualizador;
 
+/**
+ * Permite elegir un preset y muestra los multiplicadores de sus tres bandas.
+ */
+
+
 public class PanelEcualizador extends JPanel {
 
     private Ecualizador ecualizador;
@@ -25,6 +30,12 @@ public class PanelEcualizador extends JPanel {
 
     private JLabel lblPresetActual;
 
+    /**
+     * Construye el selector, las barras y los eventos para cambiar de preset.
+     *
+     * @param reproductor Reproductor cuyo ecualizador se controla.
+     */
+    
     public PanelEcualizador(Reproductor reproductor) {
 
         this.reproductor = reproductor;
@@ -136,7 +147,11 @@ public class PanelEcualizador extends JPanel {
         actualizarBandas();
     }
 
- 
+    /**
+     * Construye una barra vertical para representar un multiplicador de banda.
+     *
+     * @return Barra de progreso configurada.
+     */ 
 
     private JProgressBar crearBarra() {
 
@@ -152,7 +167,15 @@ public class PanelEcualizador extends JPanel {
         return barra;
     }
 
-    
+    /**
+     * Agrupa el nombre, la barra y el valor de una banda.
+     *
+     * @param nombre Nombre de la banda.
+     * @param barra Barra que representa el factor.
+     * @param valor Etiqueta del valor numérico.
+     * @return Panel de la banda.
+     */
+
 
     private JPanel crearPanelBanda(String nombre,
             JProgressBar barra, JLabel valor) {
@@ -178,7 +201,9 @@ public class PanelEcualizador extends JPanel {
         return panel;
     }
 
-  
+    /**
+     * Actualiza las tres barras y sus etiquetas según el preset activo.
+     */
 
     private void actualizarBandas() {
 

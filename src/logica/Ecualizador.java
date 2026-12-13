@@ -7,12 +7,22 @@ import javax.sound.sampled.AudioFormat;
 import patrones.PresetEcualizador;
 import patrones.PresetBandas;
 
+/**
+ * Administra los presets disponibles y delega el procesamiento a la estrategia seleccionada.
+ */
+
+
 public class Ecualizador {
 
     private ArrayList<PresetEcualizador> presets;
 
     private PresetEcualizador presetActual;
 
+    /**
+     * Crea los ocho presets iniciales y selecciona Flat como opción por defecto.
+     */
+
+    
     public Ecualizador() {
 
         presets = new ArrayList<PresetEcualizador>();
@@ -46,16 +56,35 @@ public class Ecualizador {
         presetActual = presets.get(0);
     }
 
+    /**
+     * Obtiene una copia de la lista de presets disponibles.
+     *
+     * @return Nueva lista de presets.
+     */
+    
     public ArrayList<PresetEcualizador> getPresets() {
 
         return new ArrayList<PresetEcualizador>(presets);
     }
+    
+    /**
+     * Consulta la estrategia activa.
+     *
+     * @return Preset seleccionado.
+     */
+
 
     public PresetEcualizador getPresetActual() {
 
         return presetActual;
     }
 
+    /**
+     * Establece el preset activo si no es nulo.
+     *
+     * @param preset Nuevo preset.
+     */
+    
     public void cambiarPreset(PresetEcualizador preset) {
 
         if (preset != null) {
@@ -64,11 +93,25 @@ public class Ecualizador {
         }
     }
 
+    /**
+     * Delega el procesamiento del audio al preset activo.
+     *
+     * @param datos Bytes del audio.
+     * @param formato Formato del audio.
+     * @return Bytes resultantes.
+     */
+    
     public byte[] procesar(byte[] datos, AudioFormat formato) {
 
         return presetActual.procesar(datos, formato);
     }
 
+    /**
+     * Incorpora un preset adicional si no es nulo.
+     *
+     * @param preset Preset que se desea agregar.
+     */
+    
     public void agregarPreset(PresetEcualizador preset) {
 
         if (preset != null) {

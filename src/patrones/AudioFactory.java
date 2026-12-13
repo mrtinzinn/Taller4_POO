@@ -4,8 +4,21 @@ import dominio.Audio;
 import dominio.Cancion;
 import dominio.EpisodioPodcast;
 
+/**
+ * Aplica el patrón Factory para crear audios según el tipo indicado en una línea del archivo de biblioteca.
+ */
+
+
 public class AudioFactory {
 
+	 /**
+     * Interpreta seis campos separados por punto y coma y construye la subclase correspondiente.
+     *
+     * @param linea Línea del archivo de biblioteca.
+     * @return Audio creado o null si el tipo o la cantidad de campos no son válidos.
+     * @throws NumberFormatException Si el número de episodio no es un entero válido.
+     */
+	
     public static Audio crearAudio(String linea) {
 
         String[] datos = linea.split(";", -1);

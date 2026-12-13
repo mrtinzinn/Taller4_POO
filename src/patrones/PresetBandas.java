@@ -2,6 +2,10 @@ package patrones;
 
 import javax.sound.sampled.AudioFormat;
 
+/**
+ * Implementa una estrategia de ecualización mediante multiplicadores de graves, medios y agudos.
+ */
+
 public class PresetBandas implements PresetEcualizador {
 
     private String nombre;
@@ -10,6 +14,15 @@ public class PresetBandas implements PresetEcualizador {
     private double medios;
     private double agudos;
 
+    /**
+     * Crea un preset con sus tres multiplicadores.
+     *
+     * @param nombre Nombre del preset.
+     * @param graves Factor de graves.
+     * @param medios Factor de medios.
+     * @param agudos Factor de agudos.
+     */
+    
     public PresetBandas(String nombre, double graves,
             double medios, double agudos) {
 
@@ -19,30 +32,63 @@ public class PresetBandas implements PresetEcualizador {
         this.agudos = agudos;
     }
 
+    /**
+     * Consulta el nombre del preset.
+     *
+     * @return Nombre del preset.
+     */
+    
     @Override
     public String getNombre() {
 
         return nombre;
     }
 
+    /**
+     * Consulta el multiplicador de graves.
+     *
+     * @return Factor de graves.
+     */
+    
     @Override
     public double getGraves() {
 
         return graves;
     }
 
+    /**
+     * Consulta el multiplicador de medios.
+     *
+     * @return Factor de medios.
+     */
+
+    
     @Override
     public double getMedios() {
 
         return medios;
     }
 
+    /**
+     * Consulta el multiplicador de agudos.
+     *
+     * @return Factor de agudos.
+     */
+    
     @Override
     public double getAgudos() {
 
         return agudos;
     }
 
+    /**
+     * Separa las bandas mediante filtros de suavizado, aplica los factores por canal y limita las muestras a 16 bits. Conserva una copia sin cambios para Flat o formatos incompatibles.
+     *
+     * @param datos Bytes originales del audio.
+     * @param formato Formato de audio.
+     * @return Copia de los bytes procesados o sin cambios.
+     */
+    
     @Override
     public byte[] procesar(byte[] datos, AudioFormat formato) {
 
@@ -147,7 +193,13 @@ public class PresetBandas implements PresetEcualizador {
 
         return resultado;
     }
+    /**
+     * Representa el preset mediante su nombre.
+     *
+     * @return Nombre del preset.
+     */
 
+    
     @Override
     public String toString() {
 
