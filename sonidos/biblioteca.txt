@@ -1,6 +1,3 @@
 cancion;Feel It;d4vd;Indie Pop;sonidos/d4vd - Feel It.wav;portadas/d4vd - Feel it.png
 cancion;QLOO;Young Cister;Pop;sonidos/Young Cister - QLOO.wav;portadas/QLOO Young Cister.png
 cancion;Dame Hombro;Bulin 47 x Kevin Wai;Jazz;sonidos/Bulin 47 x Kevin Wai - Dame Hombro.wav;portadas/Dame Hombro.png
-podcast;Introduccion a POO;Aprendiendo Java;1;sonidos/podcast1.wav;portadas/podcast.png
-podcast;Herencia;Aprendiendo Java;2;sonidos/podcast2.wav;portadas/podcast.png
-podcast;Patrones de diseno;Aprendiendo Java;3;sonidos/podcast3.wav;portadas/podcast.png
