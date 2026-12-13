@@ -9,10 +9,20 @@ import javax.imageio.ImageIO;
 import java.io.File;
 import java.io.IOException;
 
+/**
+ * Carga y dibuja la portada del audio, con una imagen alternativa cuando la principal no está disponible.
+ */
+
+
 public class PanelPortada extends JPanel {
 
     private BufferedImage imagen;
 
+    /**
+     * Inicializa el tamaño preferido y el fondo del panel.
+     */
+
+    
     public PanelPortada() {
 
         setPreferredSize(new Dimension(120, 120));
@@ -20,6 +30,12 @@ public class PanelPortada extends JPanel {
         setBackground(Color.DARK_GRAY);
     }
 
+    /**
+     * Intenta cargar la imagen indicada y, si no puede, busca la portada por defecto.
+     *
+     * @param ruta Ruta de la imagen, que puede ser nula.
+     */
+    
     public void cargarPortada(String ruta) {
 
         imagen = null;
@@ -54,6 +70,12 @@ public class PanelPortada extends JPanel {
         repaint();
     }
 
+    /**
+     * Dibuja la portada centrada manteniendo su proporción, o muestra un aviso si no hay imagen.
+     *
+     * @param g Contexto gráfico proporcionado por Swing.
+     */	
+    
     @Override
     protected void paintComponent(Graphics g) {
 

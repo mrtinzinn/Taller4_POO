@@ -7,6 +7,10 @@ import dominio.Audio;
 import dominio.Cancion;
 import logica.Sistema;
 
+/**
+ * Presenta los audios de la biblioteca y permite buscarlos, reproducirlos y agregar canciones a playlists.
+ */
+
 public class PanelBiblioteca extends JPanel {
 
     private Sistema sistema;
@@ -20,6 +24,12 @@ public class PanelBiblioteca extends JPanel {
     private JButton btnReproducir;
     private JButton btnAgregarPlaylist;
 
+    /**
+     * Construye la lista, los controles de búsqueda y sus eventos.
+     *
+     * @param sistema Sistema que proporciona los audios y operaciones.
+     */
+    
     public PanelBiblioteca(Sistema sistema) {
 
         this.sistema = sistema;
@@ -98,7 +108,9 @@ public class PanelBiblioteca extends JPanel {
         cargarAudios();
     }
 
-    // Cargar y buscar audios
+    /**
+     * Actualiza la lista visible con los resultados del texto de búsqueda.
+     */
 
     private void cargarAudios() {
 
@@ -110,7 +122,9 @@ public class PanelBiblioteca extends JPanel {
         }
     }
 
-    // Agregar canciones a una playlist
+    /**
+     * Comprueba la selección y permite incorporar una canción a una playlist existente.
+     */
 
     private void agregarAPlaylist() {
 

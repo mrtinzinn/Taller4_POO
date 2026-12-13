@@ -4,6 +4,11 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 
+/**
+ * Dibuja un historial de niveles digitales del audio y el estado del visualizador.
+ */
+
+
 public class PanelVisualizador extends JPanel {
 
     private ArrayList<Double> historial;
@@ -14,6 +19,10 @@ public class PanelVisualizador extends JPanel {
 
     private String estado;
 
+    /**
+     * Inicializa el historial, el estado y la apariencia del gráfico.
+     */
+    
     public PanelVisualizador() {
 
         historial = new ArrayList<Double>();
@@ -27,7 +36,11 @@ public class PanelVisualizador extends JPanel {
         setBackground(new Color(24, 24, 24));
     }
 
-    // Agregar un nuevo nivel al historial
+    /**
+     * Añade un nivel finito, lo limita entre -60 y 0 dBFS y mantiene hasta 50 valores.
+     *
+     * @param db Nivel digital en dBFS.
+     */
 
     public void agregarNivel(double db) {
 
@@ -52,7 +65,10 @@ public class PanelVisualizador extends JPanel {
         repaint();
     }
 
-    // Reiniciar grafico
+    /**
+     * Vacía el historial y restablece el nivel actual y el estado.
+     */
+
 
     public void reiniciar() {
 
@@ -65,7 +81,11 @@ public class PanelVisualizador extends JPanel {
         repaint();
     }
 
-    // Mostrar mensaje cuando no existen datos
+    /**
+     * Actualiza el mensaje de estado y solicita redibujar el gráfico.
+     *
+     * @param estado Mensaje que se mostrará.
+     */
 
     public void setEstado(String estado) {
 
@@ -74,6 +94,12 @@ public class PanelVisualizador extends JPanel {
         repaint();
     }
 
+    /**
+     * Dibuja los ejes, las etiquetas, el nivel actual y la línea del historial.
+     *
+     * @param g Contexto gráfico proporcionado por Swing.
+     */
+    
     @Override
     protected void paintComponent(Graphics g) {
 

@@ -7,6 +7,10 @@ import dominio.Cancion;
 import dominio.Playlist;
 import logica.Sistema;
 
+/**
+ * Presenta las playlists y sus canciones y ofrece controles de creación y reproducción.
+ */
+
 public class PanelPlaylists extends JPanel {
 
     private Sistema sistema;
@@ -21,6 +25,12 @@ public class PanelPlaylists extends JPanel {
     private JButton btnActualizar;
     private JButton btnReproducir;
 
+    /**
+     * Construye las listas, botones y eventos de gestión de playlists.
+     *
+     * @param sistema Sistema que administra las playlists.
+     */
+    
     public PanelPlaylists(Sistema sistema) {
 
         this.sistema = sistema;
@@ -137,6 +147,10 @@ public class PanelPlaylists extends JPanel {
         cargarPlaylists();
     }
 
+    /**
+     * Actualiza los nombres visibles de las playlists y conserva la selección cuando corresponde.
+     */
+    
     public void cargarPlaylists() {
 
         String seleccion = listaPlaylists.getSelectedValue();
@@ -158,6 +172,10 @@ public class PanelPlaylists extends JPanel {
         cargarCanciones();
     }
 
+    /**
+     * Actualiza las canciones visibles de la playlist seleccionada.
+     */
+    
     private void cargarCanciones() {
 
         modeloCanciones.clear();

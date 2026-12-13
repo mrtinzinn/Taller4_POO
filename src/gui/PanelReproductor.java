@@ -14,6 +14,10 @@ import patrones.ModoNormal;
 import patrones.ModoAleatorio;
 import patrones.ModoDuracion;
 
+/**
+ * Presenta la información del audio, controles, barra de progreso, portada y visualizador.
+ */
+
 public class PanelReproductor extends JPanel {
 
     private Sistema sistema;
@@ -43,6 +47,12 @@ public class PanelReproductor extends JPanel {
 
     private Timer timer;
 
+    /**
+     * Construye los componentes, conecta sus eventos e inicia el temporizador de actualización.
+     *
+     * @param sistema Sistema del que se obtiene el reproductor.
+     */
+    
     public PanelReproductor(Sistema sistema) {
 
         this.sistema = sistema;
@@ -240,7 +250,9 @@ public class PanelReproductor extends JPanel {
         timer.start();
     }
 
-    // Actualizar informacion y portada
+    /**
+     * Actualiza el título, la información y la portada cuando cambia el audio actual.
+     */
 
     private void actualizarAudio() {
 
@@ -285,7 +297,9 @@ public class PanelReproductor extends JPanel {
         }
     }
 
-    // Actualizar barra de progreso
+    /**
+     * Actualiza la barra, los tiempos, los controles y el visualizador según el reproductor.
+     */
 
     private void actualizarProgreso() {
 
@@ -332,7 +346,9 @@ public class PanelReproductor extends JPanel {
         actualizarVisualizador();
     }
 
-    // NUEVO: Actualizar grafico de decibeles
+    /**
+     * Reinicia el gráfico cuando corresponde y añade niveles durante la reproducción de formatos compatibles.
+     */
 
     private void actualizarVisualizador() {
 
@@ -385,7 +401,12 @@ public class PanelReproductor extends JPanel {
         }
     }
 
-    // Convertir microsegundos a minutos y segundos
+    /**
+     * Convierte microsegundos a una representación de minutos y segundos.
+     *
+     * @param microsegundos Tiempo en microsegundos.
+     * @return Texto con formato de minutos y segundos.
+     */
 
     private String formatearTiempo(long microsegundos) {
 
@@ -399,6 +420,12 @@ public class PanelReproductor extends JPanel {
                 "%02d:%02d", minutos, segundos);
     }
 
+    /**
+     * Modifica el texto del título mostrado en el panel.
+     *
+     * @param titulo Título que se desea mostrar.
+     */
+    
     public void setTitulo(String titulo) {
 
         lblTitulo.setText(titulo);
